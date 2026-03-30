@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Traps & Quantum Computing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        /* Custom font for a clean, academic look */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:ital,wght@0,300;0,400;1,300&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAFAF9; /* warm neutral stone-50 */
+            color: #292524; /* stone-800 */
+        }
+        
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+
+        .math-text {
+            font-family: 'Times New Roman', Times, serif;
+            font-style: italic;
+            letter-spacing: 0.05em;
+        }
+
+        /* Chart container constraint */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px; /* Base height */
+            max-height: 500px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+
+        /* Range slider styling */
+        input[type=range] {
+            accent-color: #4f46e5; /* indigo-600 */
+        }
+    </style>
+    
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Indigo primary accents and Emerald/Red for status states to create an academic yet modern interface. -->
+    
+    <!-- Application Structure Plan: 
+    1.  Header/Hero: Introduction to the topic.
+    2.  The Physics Problem (Earnshaw's Theorem): Explains the fundamental challenge of trapping ions.
+    3.  The Mathematical Solution (Laplace & Mathieu): Details the theory, moving from potential equations to the equations of motion.
+    4.  Interactive Stability Simulator: The core feature. A dashboard layout allowing users to manipulate physical trap parameters and see real-time calculated 'a' and 'q' values plotted against the theoretical stability polygon. This translates complex math into an explorable tool.
+    5.  Application to Quantum Computing: Concludes by linking the physical device to its modern technological use case.
+    Flow: Problem -> Theory -> Interactive Demonstration -> Real-world Application. 
+    -->
+
+    <!-- Visualization & Content Choices: 
+    - Text blocks & Grid layouts: To present the theoretical physics concepts clearly without overwhelming the user.
+    - Mathematical representations: Formatted HTML text (no SVG/MathJax required to keep it single-file and lightweight).
+    - Interactive Simulator (Plotly): Goal is to 'Inform and Change'. The Plotly canvas renders the stability region (polygon) and a dynamic marker. Sliders allow parameter changes. Plotly handles the Cartesian coordinate plotting and dynamic updates perfectly. NO SVG used.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased leading-relaxed">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-stone-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex-shrink-0 flex items-center">
+                    <span class="font-serif font-bold text-xl text-indigo-900">IonTrap</span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#physics" class="text-stone-600 hover:text-indigo-600 transition-colors font-medium text-sm">The Physics</a>
+                    <a href="#theory" class="text-stone-600 hover:text-indigo-600 transition-colors font-medium text-sm">Mathieu Theory</a>
+                    <a href="#simulator" class="text-stone-600 hover:text-indigo-600 transition-colors font-medium text-sm">Interactive Simulator</a>
+                    <a href="#quantum" class="text-stone-600 hover:text-indigo-600 transition-colors font-medium text-sm">Quantum Computing</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="py-20 bg-gradient-to-b from-stone-100 to-stone-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-900 mb-6 leading-tight">Trapping the Quantum World: <br><span class="text-indigo-600">The Linear Paul Trap</span></h1>
+            <p class="text-xl text-stone-600 mb-8 max-w-2xl mx-auto font-light">
+                Discover the physics of confining individual atomic ions using dynamic electric fields, and explore how these traps form the backbone of cutting-edge quantum computers.
+            </p>
+            <a href="#simulator" class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm">
+                Jump to Simulator
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-24">
+
+        <!-- Section: The Physics of Trapping -->
+        <section id="physics" class="scroll-mt-24">
+            <div class="mb-10 text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">The Confinement Problem</h2>
+                <p class="text-lg text-stone-600">Why can't we just put a charged particle in a box?</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="prose prose-stone">
+                    <h3 class="text-2xl font-bold text-stone-800">Earnshaw's Theorem</h3>
+                    <p>
+                        In 1842, Samuel Earnshaw proved a frustrating theorem for physicists: <strong>A collection of point charges cannot be maintained in a stable stationary equilibrium configuration solely by the electrostatic interaction of the charges.</strong>
+                    </p>
+                    <p>
+                        Mathematically, to have a stable trap in 3D space, the electric potential <span class="math-text">Φ</span> must have a local minimum. However, in a region without free charge, the potential must satisfy <strong>Laplace's equation</strong>:
+                    </p>
+                    <div class="bg-stone-100 p-4 rounded-md text-center my-4 font-mono text-lg">
+                        ∇²Φ = ∂²Φ/∂x² + ∂²Φ/∂y² + ∂²Φ/∂z² = 0
+                    </div>
+                    <p>
+                        Because the sum of the second derivatives must be zero, they cannot all be positive. If the trap is confining in two dimensions (positive curvature), it must be anti-confining in the third (negative curvature).
+                    </p>
+                </div>
+                <div class="bg-white p-8 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="font-bold text-indigo-900 mb-2">The Saddle Analogy</h4>
+                    <p class="text-sm text-stone-600 mb-4">
+                        Imagine a marble on a horse saddle. It curves up in the front and back (confining), but curves down on the sides (anti-confining). If you place a marble in the center, it will inevitably roll off the side.
+                    </p>
+                    <div class="bg-indigo-50 p-4 rounded text-sm text-indigo-800 border border-indigo-100">
+                        <strong>The Solution:</strong> If you spin the saddle fast enough, the marble never has time to roll all the way off the side before that side becomes the "front" and pushes it back up. This dynamic stabilization is the core principle of the Paul Trap.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Theory and Mathieu Equations -->
+        <section id="theory" class="scroll-mt-24 bg-white p-8 md:p-12 rounded-2xl shadow-sm border border-stone-200">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">The Linear Paul Trap Theory</h2>
+                <p class="text-lg text-stone-600 max-w-3xl">
+                    To overcome Earnshaw's theorem, Wolfgang Paul (Nobel Prize, 1989) introduced radio-frequency (RF) oscillating fields.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-12">
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">The Quadrupole Potential</h3>
+                    <p class="mb-4 text-stone-700">
+                        We seek a potential that satisfies Laplace's equation while providing the "spinning saddle" effect. A quadrupole potential in the radial (x-y) plane looks like:
+                    </p>
+                    <div class="bg-stone-50 p-4 rounded-md text-center font-mono text-sm overflow-x-auto mb-4 border border-stone-200">
+                        Φ(x,y,t) = (U + V cos(Ωt)) · (x² - y²) / r₀²
+                    </div>
+                    <ul class="list-disc pl-5 text-stone-700 space-y-2 text-sm">
+                        <li><strong>U</strong>: Static DC voltage</li>
+                        <li><strong>V</strong>: Amplitude of RF voltage</li>
+                        <li><strong>Ω</strong>: RF angular frequency (2πf)</li>
+                        <li><strong>r₀</strong>: Distance from trap center to electrodes</li>
+                    </ul>
+                    <p class="mt-4 text-sm text-stone-600 italic">
+                        Notice that ∂²Φ/∂x² ∝ 1 and ∂²Φ/∂y² ∝ -1. Therefore, ∇²Φ = 0. The field is confining in x while anti-confining in y, and then they swap at frequency Ω.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">Equations of Motion</h3>
+                    <p class="mb-4 text-stone-700">
+                        Applying Newton's second law (<span class="math-text">F = ma = -e∇Φ</span>) to an ion of mass <span class="math-text">m</span> and charge <span class="math-text">e</span>, and defining a dimensionless time parameter <span class="math-text">τ = Ωt/2</span>, we arrive at the famous <strong>Mathieu Equations</strong>:
+                    </p>
+                    <div class="bg-stone-50 p-4 rounded-md text-center font-mono text-lg mb-4 border border-stone-200">
+                        d²u/dτ² + [a<sub>u</sub> - 2q<sub>u</sub> cos(2τ)]u = 0
+                    </div>
+                    <p class="text-sm text-stone-700 mb-2">Where <span class="math-text">u</span> represents either the <span class="math-text">x</span> or <span class="math-text">y</span> coordinate, and:</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 text-sm font-mono bg-stone-100 p-3 rounded">
+                        <div>a<sub>x</sub> = -a<sub>y</sub> = (8eU) / (mr₀²Ω²)</div>
+                        <div>q<sub>x</sub> = -q<sub>y</sub> = (4eV) / (mr₀²Ω²)</div>
+                    </div>
+                    
+                    <p class="mt-4 text-sm text-stone-700">
+                        The solutions to this differential equation dictate whether the particle's trajectory remains bounded (trapped) or grows exponentially (escapes), depending entirely on the values of the parameters <strong>a</strong> and <strong>q</strong>.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Interactive Simulator -->
+        <section id="simulator" class="scroll-mt-24">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">Stability Region Simulator</h2>
+                <p class="text-lg text-stone-600 max-w-3xl mx-auto">
+                    Adjust the physical parameters of the trap below. The chart plots your current trap configuration in the <span class="math-text">a-q</span> parameter space. If your point falls within the shaded "shoe" shape, the ion's trajectory is mathematically stable and trapped!
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg border border-stone-200 overflow-hidden flex flex-col lg:flex-row">
+                
+                <!-- Controls Panel -->
+                <div class="w-full lg:w-1/3 bg-stone-50 p-6 border-b lg:border-b-0 lg:border-r border-stone-200 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-stone-800 mb-6 uppercase tracking-wider text-sm">Physical Parameters</h3>
+                        
+                        <div class="space-y-6">
+                            <!-- Mass -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label for="mass" class="text-sm font-medium text-stone-700">Ion Mass (m)</label>
+                                    <span id="mass-val" class="text-sm text-indigo-600 font-mono font-bold">40 amu</span>
+                                </div>
+                                <input type="range" id="mass" min="1" max="200" value="40" class="w-full">
+                                <p class="text-xs text-stone-500 mt-1">Atomic Mass Units (e.g., Ca+ is ~40)</p>
+                            </div>
+
+                            <!-- RF Voltage (V) -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label for="rf-volt" class="text-sm font-medium text-stone-700">RF Voltage (V)</label>
+                                    <span id="rf-volt-val" class="text-sm text-indigo-600 font-mono font-bold">200 V</span>
+                                </div>
+                                <input type="range" id="rf-volt" min="0" max="1000" step="10" value="200" class="w-full">
+                                <p class="text-xs text-stone-500 mt-1">Amplitude of oscillating field</p>
+                            </div>
+
+                            <!-- DC Voltage (U) -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label for="dc-volt" class="text-sm font-medium text-stone-700">DC Voltage (U)</label>
+                                    <span id="dc-volt-val" class="text-sm text-indigo-600 font-mono font-bold">5 V</span>
+                                </div>
+                                <input type="range" id="dc-volt" min="-50" max="50" step="0.5" value="5" class="w-full">
+                                <p class="text-xs text-stone-500 mt-1">Static field component</p>
+                            </div>
+
+                            <!-- RF Frequency -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label for="rf-freq" class="text-sm font-medium text-stone-700">RF Frequency (f)</label>
+                                    <span id="rf-freq-val" class="text-sm text-indigo-600 font-mono font-bold">10 MHz</span>
+                                </div>
+                                <input type="range" id="rf-freq" min="1" max="50" step="0.5" value="10" class="w-full">
+                                <p class="text-xs text-stone-500 mt-1">f = Ω/2π</p>
+                            </div>
+
+                            <!-- Trap Radius -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label for="radius" class="text-sm font-medium text-stone-700">Trap Radius (r₀)</label>
+                                    <span id="radius-val" class="text-sm text-indigo-600 font-mono font-bold">1 mm</span>
+                                </div>
+                                <input type="range" id="radius" min="0.1" max="5" step="0.1" value="1" class="w-full">
+                                <p class="text-xs text-stone-500 mt-1">Distance to electrodes</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculated Results -->
+                    <div class="mt-8 p-4 bg-white rounded-lg border border-stone-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm text-stone-600">Calculated <span class="math-text">q</span>:</span>
+                            <span id="calc-q" class="font-mono font-bold text-stone-800">0.000</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-sm text-stone-600">Calculated <span class="math-text">a</span>:</span>
+                            <span id="calc-a" class="font-mono font-bold text-stone-800">0.000</span>
+                        </div>
+                        <div id="trap-status" class="text-center py-2 rounded font-bold text-white transition-colors duration-300">
+                            Status Checking...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plotly Chart Area -->
+                <div class="w-full lg:w-2/3 p-4 flex items-center justify-center bg-white relative">
+                    <div id="stabilityChart" class="chart-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Quantum Computing Application -->
+        <section id="quantum" class="scroll-mt-24 border-t border-stone-200 pt-16">
+            <div class="mb-10 text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">From Traps to Qubits</h2>
+                <p class="text-lg text-stone-600">How Linear Paul Traps power modern Quantum Computers.</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-stone-50 p-6 rounded-xl border border-stone-100">
+                    <div class="text-3xl mb-4">⚛️</div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-2">Perfect Qubits</h3>
+                    <p class="text-stone-600 text-sm">
+                        Individual atoms of the same isotope are perfectly identical by nature. Once an ion (like Yb+ or Ca+) is trapped, its internal electronic energy levels act as a nearly flawless, long-lived quantum bit (qubit) initialized and read out by lasers.
+                    </p>
+                </div>
+                
+                <div class="bg-stone-50 p-6 rounded-xl border border-stone-100">
+                    <div class="text-3xl mb-4">➖</div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-2">The Ion String</h3>
+                    <p class="text-stone-600 text-sm">
+                        While RF fields confine ions radially, static DC fields applied to endcaps confine them axially. The Coulomb repulsion between ions balances this axial confinement, causing them to self-arrange into a 1D "crystal" string—a register of qubits.
+                    </p>
+                </div>
+
+                <div class="bg-stone-50 p-6 rounded-xl border border-stone-100">
+                    <div class="text-3xl mb-4">〰️</div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-2">Motional Entanglement</h3>
+                    <p class="text-stone-600 text-sm">
+                        Because the ions repel each other strongly, they share collective quantized modes of motion (phonons). Lasers can couple a qubit's internal state to this shared motion, allowing information to be transferred between any two ions in the trap to perform multi-qubit logic gates.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-8 text-center text-sm mt-12">
+        <p>Interactive Physics Visualization &bull; Designed for Educational Purposes</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Constants
+        const e_charge = 1.602176634e-19; // Coulombs
+        const amu_kg = 1.66053906660e-27; // kg
+
+        // Theoretical First Stability Region Boundary (Approximated for visualization)
+        // Symmetric around a=0. Top curve represents stability limit in one axis, bottom in the other.
+        const stabilityBoundary = [
+            {q: 0, a: 0},
+            {q: 0.1, a: 0.05},
+            {q: 0.2, a: 0.1},
+            {q: 0.3, a: 0.14},
+            {q: 0.4, a: 0.18},
+            {q: 0.5, a: 0.21},
+            {q: 0.6, a: 0.23},
+            {q: 0.706, a: 0.237}, // Apex
+            {q: 0.75, a: 0.18},
+            {q: 0.8, a: 0.12},
+            {q: 0.85, a: 0.06},
+            {q: 0.908, a: 0},     // q-axis intercept
+            {q: 0.85, a: -0.06},
+            {q: 0.8, a: -0.12},
+            {q: 0.75, a: -0.18},
+            {q: 0.706, a: -0.237},// Lower Apex
+            {q: 0.6, a: -0.23},
+            {q: 0.5, a: -0.21},
+            {q: 0.4, a: -0.18},
+            {q: 0.3, a: -0.14},
+            {q: 0.2, a: -0.1},
+            {q: 0.1, a: -0.05},
+            {q: 0, a: 0}
+        ];
+
+        const q_boundary = stabilityBoundary.map(p => p.q);
+        const a_boundary = stabilityBoundary.map(p => p.a);
+
+        // UI Elements
+        const inputs = {
+            mass: document.getElementById('mass'),
+            rfVolt: document.getElementById('rf-volt'),
+            dcVolt: document.getElementById('dc-volt'),
+            rfFreq: document.getElementById('rf-freq'),
+            radius: document.getElementById('radius')
+        };
+        
+        const displays = {
+            mass: document.getElementById('mass-val'),
+            rfVolt: document.getElementById('rf-volt-val'),
+            dcVolt: document.getElementById('dc-volt-val'),
+            rfFreq: document.getElementById('rf-freq-val'),
+            radius: document.getElementById('radius-val'),
+            calcQ: document.getElementById('calc-q'),
+            calcA: document.getElementById('calc-a'),
+            status: document.getElementById('trap-status')
+        };
+
+        // Ray-casting algorithm for Point in Polygon
+        function isPointInPolygon(point, vs) {
+            let x = point[0], y = point[1];
+            let inside = false;
+            for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+                let xi = vs[i].q, yi = vs[i].a;
+                let xj = vs[j].q, yj = vs[j].a;
+                let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        // Calculation and Update Logic
+        function updateSimulation() {
+            // Get values
+            let m_amu = parseFloat(inputs.mass.value);
+            let V = parseFloat(inputs.rfVolt.value);
+            let U = parseFloat(inputs.dcVolt.value);
+            let f_MHz = parseFloat(inputs.rfFreq.value);
+            let r0_mm = parseFloat(inputs.radius.value);
+
+            // Update displays
+            displays.mass.innerText = m_amu + " amu";
+            displays.rfVolt.innerText = V + " V";
+            displays.dcVolt.innerText = U + " V";
+            displays.rfFreq.innerText = f_MHz + " MHz";
+            displays.radius.innerText = r0_mm + " mm";
+
+            // Convert units for math
+            let m_kg = m_amu * amu_kg;
+            let omega = 2 * Math.PI * f_MHz * 1e6; // rad/s
+            let r0_m = r0_mm * 1e-3; // m
+
+            // Calculate q and a
+            // q = (4eV) / (m r0^2 Omega^2)
+            // a = (8eU) / (m r0^2 Omega^2)
+            let denominator = m_kg * Math.pow(r0_m, 2) * Math.pow(omega, 2);
+            let q = (4 * e_charge * V) / denominator;
+            let a = (8 * e_charge * U) / denominator;
+
+            displays.calcQ.innerText = q.toFixed(4);
+            displays.calcA.innerText = a.toFixed(4);
+
+            // Determine Stability
+            let isStable = isPointInPolygon([Math.abs(q), a], stabilityBoundary); // Mathieu region symmetric for q
+
+            if (isStable) {
+                displays.status.innerText = "STABLE (Trapped)";
+                displays.status.className = "text-center py-2 rounded font-bold text-white transition-colors duration-300 bg-emerald-500 shadow-md shadow-emerald-200";
+            } else {
+                displays.status.innerText = "UNSTABLE (Escaped)";
+                displays.status.className = "text-center py-2 rounded font-bold text-white transition-colors duration-300 bg-red-500 shadow-md shadow-red-200";
+            }
+
+            // Update Plotly marker
+            Plotly.animate('stabilityChart', {
+                data: [{ x: [q], y: [a] }],
+                traces: [1] // Update the second trace (the marker)
+            }, {
+                transition: { duration: 200, easing: 'cubic-in-out' },
+                frame: { duration: 200 }
+            });
+        }
+
+        // Initialize Plotly Chart
+        function initChart() {
+            let traceRegion = {
+                x: q_boundary,
+                y: a_boundary,
+                fill: 'toself',
+                fillcolor: 'rgba(79, 70, 229, 0.2)', // indigo-600 with opacity
+                line: { color: '#4f46e5', width: 2 },
+                name: 'Stable Region',
+                hoverinfo: 'none'
+            };
+
+            let tracePoint = {
+                x: [0],
+                y: [0],
+                mode: 'markers',
+                marker: {
+                    size: 14,
+                    color: '#f59e0b', // amber-500
+                    line: { color: '#ffffff', width: 2 }
+                },
+                name: 'Current State',
+                hovertemplate: 'q: %{x:.3f}<br>a: %{y:.3f}<extra></extra>'
+            };
+
+            let layout = {
+                title: {
+                    text: 'Radial Stability Region (a vs q)',
+                    font: { family: 'Inter', size: 16 }
+                },
+                xaxis: { 
+                    title: 'q parameter (RF)',
+                    range: [-0.1, 1.2],
+                    zeroline: true,
+                    zerolinecolor: '#d6d3d1'
+                },
+                yaxis: { 
+                    title: 'a parameter (DC)',
+                    range: [-0.4, 0.4],
+                    zeroline: true,
+                    zerolinecolor: '#d6d3d1'
+                },
+                margin: { l: 50, r: 20, t: 50, b: 50 },
+                plot_bgcolor: 'transparent',
+                paper_bgcolor: 'transparent',
+                showlegend: false
+            };
+
+            let config = { responsive: true, displayModeBar: false };
+
+            Plotly.newPlot('stabilityChart', [traceRegion, tracePoint], layout, config);
+        }
+
+        // Set up event listeners
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('input', updateSimulation);
+        });
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            // Small delay to ensure plot is ready before animating point
+            setTimeout(updateSimulation, 100);
+        });
+
+    </script>
+</body>
+</html>
